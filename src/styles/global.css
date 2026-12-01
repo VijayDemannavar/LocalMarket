@@ -1,0 +1,242 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--lm-slate-800);
+  background-color: var(--lm-slate-50);
+  line-height: 1.55;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  color: var(--lm-slate-900);
+  margin: 0;
+  line-height: 1.25;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--lm-blue-600);
+  outline-offset: 2px;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+.section {
+  padding-block: 3rem;
+}
+
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.section-title {
+  font-size: clamp(1.375rem, 2.2vw, 1.875rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.section-subtitle {
+  color: var(--lm-slate-500);
+  font-size: 0.95rem;
+  margin-top: 0.35rem;
+}
+
+.section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  font-size: 0.925rem;
+  color: var(--lm-blue-700);
+  transition: color var(--transition-fast), transform var(--transition-fast);
+}
+
+.section-link:hover {
+  color: var(--lm-blue-800);
+  transform: translateX(2px);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  font-size: 0.925rem;
+  padding: 0.65rem 1.25rem;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast),
+    border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background-color: var(--lm-blue-700);
+  color: var(--lm-white);
+  box-shadow: var(--shadow-xs);
+}
+
+.btn-primary:hover {
+  background-color: var(--lm-blue-800);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-accent {
+  background-color: var(--lm-orange-500);
+  color: var(--lm-white);
+}
+
+.btn-accent:hover {
+  background-color: var(--lm-orange-600);
+}
+
+.btn-outline {
+  background-color: var(--lm-white);
+  color: var(--lm-blue-700);
+  border-color: var(--lm-blue-200, #bfdbfe);
+}
+
+.btn-outline:hover {
+  background-color: var(--lm-blue-50);
+  border-color: var(--lm-blue-600);
+}
+
+.btn-ghost {
+  background-color: transparent;
+  color: var(--lm-slate-700);
+}
+
+.btn-ghost:hover {
+  background-color: var(--lm-slate-100);
+}
+
+.btn-sm {
+  padding: 0.45rem 0.85rem;
+  font-size: 0.825rem;
+}
+
+.btn-lg {
+  padding: 0.85rem 1.6rem;
+  font-size: 1rem;
+}
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.22rem 0.6rem;
+  border-radius: var(--radius-full);
+}
+
+.badge-blue {
+  background-color: var(--lm-blue-50);
+  color: var(--lm-blue-700);
+}
+
+.badge-emerald {
+  background-color: var(--lm-emerald-50);
+  color: var(--lm-emerald-600);
+}
+
+.badge-amber {
+  background-color: var(--lm-amber-100);
+  color: #b45309;
+}
+
+.badge-red {
+  background-color: var(--lm-red-50);
+  color: var(--lm-red-600);
+}
+
+/* Grids */
+.grid-categories {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.grid-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.grid-vendors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+@media (max-width: 1024px) {
+  .grid-categories {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .grid-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grid-vendors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .section {
+    padding-block: 2rem;
+  }
+  .grid-categories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grid-cards,
+  .grid-vendors {
+    grid-template-columns: 1fr;
+  }
+}
