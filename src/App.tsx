@@ -1,7 +1,10 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { Layout } from './components/layout/Layout';
+import { ProtectedRoute } from './components/guards/ProtectedRoute';
+import { GuestOnlyRoute } from './components/guards/GuestOnlyRoute';
 import { HomePage } from './pages/HomePage';
 import { VendorsDirectoryPage } from './pages/VendorsDirectoryPage';
 import { ShopStorefrontPage } from './pages/ShopStorefrontPage';
@@ -10,6 +13,15 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { SearchPage } from './pages/SearchPage';
 import { CategoryPage } from './pages/CategoryPage';
 import { BecomeVendorPage } from './pages/BecomeVendorPage';
+import { LoginPage } from './pages/auth/LoginPage';
+import { RegisterPage } from './pages/auth/RegisterPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { AccountOverviewPage } from './pages/account/AccountOverviewPage';
+import { AccountProfilePage } from './pages/account/AccountProfilePage';
+import { AccountAddressesPage } from './pages/account/AccountAddressesPage';
+import { AccountWishlistPage } from './pages/account/AccountWishlistPage';
+import { AccountOrdersPage } from './pages/account/AccountOrdersPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 const ScrollToTop: React.FC = () => {
@@ -23,22 +35,89 @@ const ScrollToTop: React.FC = () => {
 export const App: React.FC = () => {
   return (
     <BrowserRouter>
-      <CartProvider>
-        <ScrollToTop />
-        <Layout>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/vendors" element={<VendorsDirectoryPage />} />
-            <Route path="/shop/:slug" element={<ShopStorefrontPage />} />
-            <Route path="/products" element={<ProductsPage />} />
-            <Route path="/product/:id" element={<ProductDetailPage />} />
-            <Route path="/search" element={<SearchPage />} />
-            <Route path="/category/:slug" element={<CategoryPage />} />
-            <Route path="/become-a-vendor" element={<BecomeVendorPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </Layout>
-      </CartProvider>
+      <AuthProvider>
+        <CartProvider>
+          <ScrollToTop />
+          <Layout>
+            <Routes>
+              {/* Public Marketplace Routes */}
+              <Route path="/" element={<HomePage />} />
+              <Route path="/vendors" element={<VendorsDirectoryPage />} />
+              <Route path="/shop/:slug" element={<ShopStorefrontPage />} />
+              <Route path="/products" element={<ProductsPage />} />
+              <Route path="/product/:id" element={<ProductDetailPage />} />
+              <Route path="/search" element={<SearchPage />} />
+              <Route path="/category/:slug" element={<CategoryPage />} />
+              <Route path="/become-a-vendor" element={<BecomeVendorPage />} />
+              <Route path="/wishlist" element={<AccountWishlistPage />} />
+
+              {/* Auth Routes */}
+              <Route
+                path="/login"
+                element={
+                  <GuestOnlyRoute>
+                    <LoginPage />
+                  </GuestOnlyRoute>
+                }
+              />
+              <Route
+                path="/register"
+                element={
+                  <GuestOnlyRoute>
+                    <RegisterPage />
+                  </GuestOnlyRoute>
+                }
+              />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+              {/* Protected Customer Account Routes */}
+              <Route
+                path="/account"
+                element={
+                  <ProtectedRoute>
+                    <AccountOverviewPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/account/profile"
+                element={
+                  <ProtectedRoute>
+                    <AccountProfilePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/account/addresses"
+                element={
+                  <ProtectedRoute>
+                    <AccountAddressesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/account/wishlist"
+                element={
+                  <ProtectedRoute>
+                    <AccountWishlistPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/account/orders"
+                element={
+                  <ProtectedRoute>
+                    <AccountOrdersPage />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </Layout>
+        </CartProvider>
+      </AuthProvider>
     </BrowserRouter>
   );
 };

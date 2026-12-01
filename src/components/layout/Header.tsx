@@ -11,13 +11,15 @@ import {
   ShoppingBag,
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
 import { CATEGORIES } from '../../data/categories';
 
 export const Header: React.FC = () => {
   const [query, setQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
-  const { totalItems, wishlistIds, openCart, showToast } = useCart();
+  const { totalItems, wishlistIds, openCart } = useCart();
+  const { user, profile } = useAuth();
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,34 +66,26 @@ export const Header: React.FC = () => {
           </form>
 
           <div className="header-actions">
-            <button
-              type="button"
+            <Link
+              to={user ? '/account' : '/login'}
               className="icon-action-btn"
-              onClick={() =>
-                showToast('Customer & Vendor login will connect to Supabase Auth in Stage 3.')
-              }
-              aria-label="Account"
+              aria-label={user ? 'My Account' : 'Sign In'}
             >
               <User size={20} />
-              <span className="icon-action-label">Account</span>
-            </button>
+              <span className="icon-action-label">
+                {user ? (profile?.full_name?.split(' ')[0] ?? 'Account') : 'Sign In'}
+              </span>
+            </Link>
 
-            <button
-              type="button"
+            <Link
+              to={user ? '/account/wishlist' : '/wishlist'}
               className="icon-action-btn"
-              onClick={() =>
-                showToast(
-                  wishlistIds.length > 0
-                    ? `You have ${wishlistIds.length} saved item(s) in your wishlist.`
-                    : 'Your wishlist is empty. Tap the heart icon on any product.'
-                )
-              }
               aria-label="Wishlist"
             >
               <Heart size={20} />
               <span className="icon-action-label">Wishlist</span>
               {wishlistIds.length > 0 && <span className="count-pill">{wishlistIds.length}</span>}
-            </button>
+            </Link>
 
             <button
               type="button"

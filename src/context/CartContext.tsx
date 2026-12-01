@@ -1,9 +1,20 @@
-import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useMemo,
+  useEffect,
+  useRef,
+} from 'react';
 import { CartItem, Product } from '../types/marketplace';
 import { PRODUCTS } from '../data/products';
+import { supabase } from '../lib/supabase';
+import { useAuth } from './AuthContext';
 
 const CART_STORAGE_KEY = 'local_market_cart_v1';
 const WISHLIST_STORAGE_KEY = 'local_market_wishlist_v1';
+const WISHLIST_OWNER_KEY = 'local_market_wishlist_owner_v1';
 
 interface StoredCartEntry {
   productId: string;
@@ -38,15 +49,35 @@ function loadInitialWishlist(): string[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as string[];
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter((id) => PRODUCTS.some((p) => p.id === id));
+    return Array.from(
+      new Set(parsed.filter((id) => PRODUCTS.some((p) => p.id === id)))
+    );
   } catch {
     return [];
+  }
+}
+
+function getWishlistOwner(): string {
+  try {
+    return window.localStorage.getItem(WISHLIST_OWNER_KEY) ?? 'guest';
+  } catch {
+    return 'guest';
+  }
+}
+
+function setWishlistOwner(owner: string): void {
+  try {
+    window.localStorage.setItem(WISHLIST_OWNER_KEY, owner);
+  } catch {
+    // Ignore storage quota errors
   }
 }
 
 interface CartContextValue {
   items: CartItem[];
   wishlistIds: string[];
+  wishlistSyncing: boolean;
+  wishlistError: string | null;
   totalItems: number;
   subtotalInr: number;
   isCartOpen: boolean;
@@ -56,7 +87,7 @@ interface CartContextValue {
   addToCart: (product: Product, quantity?: number) => void;
   removeFromCart: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
-  toggleWishlist: (productId: string, productName?: string) => void;
+  toggleWishlist: (productId: string, productName?: string) => Promise<void>;
   isWishlisted: (productId: string) => boolean;
   showToast: (message: string) => void;
 }
@@ -64,10 +95,16 @@ interface CartContextValue {
 const CartContext = createContext<CartContextValue | undefined>(undefined);
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, loading: authLoading } = useAuth();
   const [items, setItems] = useState<CartItem[]>(loadInitialCart);
   const [wishlistIds, setWishlistIds] = useState<string[]>(loadInitialWishlist);
+  const [wishlistSyncing, setWishlistSyncing] = useState(false);
+  const [wishlistError, setWishlistError] = useState<string | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const pendingWishlistRef = useRef<Set<string>>(new Set());
+  const prevUserIdRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     try {
@@ -95,6 +132,95 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setToastMessage((prev) => (prev === message ? null : prev));
     }, 3000);
   }, []);
+
+  // Sync wishlist with Supabase when customer signs in, and clear on sign-out
+  useEffect(() => {
+    if (authLoading) return;
+
+    const currentUserId = user?.id;
+    const prevUserId = prevUserIdRef.current;
+    prevUserIdRef.current = currentUserId;
+
+    // Signed out: reset to empty guest wishlist so previous user's items don't persist
+    if (!currentUserId) {
+      if (prevUserId) {
+        setWishlistIds([]);
+        setWishlistOwner('guest');
+        setWishlistError(null);
+      }
+      return;
+    }
+
+    if (!supabase) return;
+    let active = true;
+
+    const syncWishlist = async () => {
+      const client = supabase;
+      if (!client) return;
+
+      setWishlistSyncing(true);
+      setWishlistError(null);
+
+      const { data, error } = await client
+        .from('wishlist_items')
+        .select('product_id')
+        .eq('user_id', currentUserId);
+
+      if (!active) return;
+
+      if (error) {
+        setWishlistError(`Failed to sync wishlist: ${error.message}`);
+        setWishlistSyncing(false);
+        return;
+      }
+
+      const remoteIds = Array.from(
+        new Set(
+          (data ?? [])
+            .map((row) => String(row.product_id))
+            .filter((id) => PRODUCTS.some((p) => p.id === id))
+        )
+      );
+
+      // Only merge guest items if localStorage was owned by a guest (not a stale logged-in cache)
+      const owner = getWishlistOwner();
+      let mergedIds = remoteIds;
+
+      if (owner === 'guest') {
+        const guestIds = loadInitialWishlist();
+        const missingInRemote = guestIds.filter((id) => !remoteIds.includes(id));
+
+        if (missingInRemote.length > 0) {
+          const { error: upsertErr } = await client
+            .from('wishlist_items')
+            .upsert(
+              missingInRemote.map((product_id) => ({
+                user_id: currentUserId,
+                product_id,
+              })),
+              { onConflict: 'user_id,product_id', ignoreDuplicates: true }
+            );
+
+          if (!active) return;
+
+          if (upsertErr) {
+            setWishlistError(`Could not merge guest wishlist: ${upsertErr.message}`);
+          } else {
+            mergedIds = Array.from(new Set([...remoteIds, ...missingInRemote]));
+          }
+        }
+      }
+
+      setWishlistOwner(currentUserId);
+      setWishlistIds(mergedIds);
+      setWishlistSyncing(false);
+    };
+
+    void syncWishlist();
+    return () => {
+      active = false;
+    };
+  }, [user?.id, authLoading]);
 
   const addToCart = useCallback(
     (product: Product, quantity = 1) => {
@@ -154,18 +280,74 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const toggleWishlist = useCallback(
-    (productId: string, productName?: string) => {
-      setWishlistIds((prev) => {
-        const exists = prev.includes(productId);
-        showToast(
-          exists
-            ? `Removed ${productName ?? 'item'} from wishlist.`
-            : `Saved ${productName ?? 'item'} to wishlist.`
-        );
-        return exists ? prev.filter((id) => id !== productId) : [...prev, productId];
-      });
+    async (productId: string, productName?: string) => {
+      if (pendingWishlistRef.current.has(productId)) {
+        return;
+      }
+
+      const exists = wishlistIds.includes(productId);
+      setWishlistError(null);
+
+      // Logged-in customer: persist to Supabase first and verify no error before updating local state
+      if (supabase && user?.id) {
+        pendingWishlistRef.current.add(productId);
+        try {
+          if (exists) {
+            const { error } = await supabase
+              .from('wishlist_items')
+              .delete()
+              .eq('user_id', user.id)
+              .eq('product_id', productId);
+
+            if (error) {
+              const msg = `Could not remove ${productName ?? 'item'} from wishlist: ${error.message}`;
+              setWishlistError(msg);
+              showToast(msg);
+              return;
+            }
+
+            setWishlistIds((prev) => prev.filter((id) => id !== productId));
+            showToast(`Removed ${productName ?? 'item'} from wishlist.`);
+          } else {
+            const { error } = await supabase
+              .from('wishlist_items')
+              .upsert(
+                { user_id: user.id, product_id: productId },
+                { onConflict: 'user_id,product_id', ignoreDuplicates: true }
+              );
+
+            if (error) {
+              const msg = `Could not save ${productName ?? 'item'} to wishlist: ${error.message}`;
+              setWishlistError(msg);
+              showToast(msg);
+              return;
+            }
+
+            setWishlistIds((prev) => (prev.includes(productId) ? prev : [...prev, productId]));
+            showToast(`Saved ${productName ?? 'item'} to wishlist.`);
+          }
+        } finally {
+          pendingWishlistRef.current.delete(productId);
+        }
+        return;
+      }
+
+      // Guest wishlist (localStorage only)
+      setWishlistOwner('guest');
+      setWishlistIds((prev) =>
+        exists
+          ? prev.filter((id) => id !== productId)
+          : prev.includes(productId)
+            ? prev
+            : [...prev, productId]
+      );
+      showToast(
+        exists
+          ? `Removed ${productName ?? 'item'} from wishlist.`
+          : `Saved ${productName ?? 'item'} to wishlist.`
+      );
     },
-    [showToast]
+    [wishlistIds, showToast, user?.id]
   );
 
   const isWishlisted = useCallback(
@@ -188,6 +370,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         items,
         wishlistIds,
+        wishlistSyncing,
+        wishlistError,
         totalItems,
         subtotalInr,
         isCartOpen,
