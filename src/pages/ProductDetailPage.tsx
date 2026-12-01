@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ShoppingCart,
@@ -12,19 +12,27 @@ import {
 } from 'lucide-react';
 import { PRODUCTS } from '../data/products';
 import { VENDORS } from '../data/vendors';
+import { getProductReviews } from '../data/reviews';
 import { useCart } from '../context/CartContext';
 import { discountPercentage, formatInr } from '../utils/formatters';
 import { RatingStars } from '../components/common/RatingStars';
 import { ProductCard } from '../components/marketplace/ProductCard';
+import { ReviewsSection } from '../components/marketplace/ReviewsSection';
 import { EmptyState } from '../components/common/EmptyState';
 
 export const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [quantity, setQuantity] = useState(1);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
   const { addToCart, toggleWishlist, isWishlisted } = useCart();
 
   const product = PRODUCTS.find((p) => p.id === id);
   const vendor = product ? VENDORS.find((v) => v.id === product.vendorId) : undefined;
+
+  useEffect(() => {
+    setQuantity(1);
+    setActiveImageIdx(0);
+  }, [id]);
 
   if (!product) {
     return (
@@ -41,9 +49,14 @@ export const ProductDetailPage: React.FC = () => {
 
   const discount = discountPercentage(product.priceInr, product.compareAtPriceInr);
   const wishlisted = isWishlisted(product.id);
-  const sameVendorProducts = PRODUCTS.filter(
-    (p) => p.vendorId === product.vendorId && p.id !== product.id
-  );
+  const gallery = product.images.length > 0 ? product.images : [product.imageUrl];
+  const activeImage = gallery[activeImageIdx] ?? product.imageUrl;
+
+  const relatedCategoryProducts = PRODUCTS.filter(
+    (p) => p.categorySlug === product.categorySlug && p.id !== product.id
+  ).slice(0, 4);
+
+  const reviews = getProductReviews(product.id);
 
   return (
     <div className="container section">
@@ -85,23 +98,65 @@ export const ProductDetailPage: React.FC = () => {
           boxShadow: 'var(--shadow-sm)',
         }}
       >
+        {/* Image Gallery */}
         <div>
           <img
-            src={product.imageUrl}
-            alt={product.name}
+            src={activeImage}
+            alt={`${product.name} view ${activeImageIdx + 1}`}
             style={{
               width: '100%',
               borderRadius: 'var(--radius-lg)',
               border: '1px solid var(--lm-slate-100)',
             }}
           />
+          {gallery.length > 1 && (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                gap: '0.65rem',
+                marginTop: '0.75rem',
+              }}
+            >
+              {gallery.map((imgSrc, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setActiveImageIdx(idx)}
+                  aria-label={`View image ${idx + 1}`}
+                  style={{
+                    padding: 0,
+                    borderRadius: 'var(--radius-md)',
+                    overflow: 'hidden',
+                    cursor: 'pointer',
+                    border:
+                      idx === activeImageIdx
+                        ? '2px solid var(--lm-blue-700)'
+                        : '1px solid var(--lm-slate-200)',
+                    backgroundColor: 'var(--lm-white)',
+                  }}
+                >
+                  <img
+                    src={imgSrc}
+                    alt={`${product.name} thumbnail ${idx + 1}`}
+                    style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover' }}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div>
-            <Link to={`/category/${product.categorySlug}`} className="badge badge-blue">
-              {product.categoryName}
-            </Link>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+              <Link to={`/category/${product.categorySlug}`} className="badge badge-blue">
+                {product.categoryName}
+              </Link>
+              <span className="badge" style={{ backgroundColor: 'var(--lm-slate-100)', color: 'var(--lm-slate-700)' }}>
+                Brand: {product.brand}
+              </span>
+            </div>
             <h1 style={{ fontSize: 'clamp(1.5rem, 2.5vw, 2rem)', fontWeight: 800, marginTop: '0.6rem' }}>
               {product.name}
             </h1>
@@ -133,7 +188,7 @@ export const ProductDetailPage: React.FC = () => {
           </p>
 
           <div>
-            {product.inStock ? (
+            {product.inStock && product.stockCount > 0 ? (
               <span className="badge badge-emerald">
                 In Stock ({product.stockCount} available)
               </span>
@@ -155,6 +210,7 @@ export const ProductDetailPage: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
+                disabled={!product.inStock || quantity <= 1}
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 aria-label="Decrease quantity"
               >
@@ -164,7 +220,8 @@ export const ProductDetailPage: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
-                onClick={() => setQuantity((q) => Math.min(product.stockCount || 1, q + 1))}
+                disabled={!product.inStock || quantity >= product.stockCount}
+                onClick={() => setQuantity((q) => Math.min(product.stockCount, q + 1))}
                 aria-label="Increase quantity"
               >
                 <Plus size={15} />
@@ -174,7 +231,7 @@ export const ProductDetailPage: React.FC = () => {
             <button
               type="button"
               className="btn btn-primary btn-lg"
-              disabled={!product.inStock}
+              disabled={!product.inStock || product.stockCount <= 0}
               onClick={() => addToCart(product, quantity)}
               style={{ flex: '1 1 180px' }}
             >
@@ -254,20 +311,30 @@ export const ProductDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* More from same vendor */}
-      {sameVendorProducts.length > 0 && vendor && (
+      {/* Customer Ratings & Reviews */}
+      <ReviewsSection
+        title="Customer Ratings & Reviews"
+        averageRating={product.rating}
+        totalReviews={product.reviewCount}
+        reviews={reviews}
+      />
+
+      {/* Related Products from the Same Category */}
+      {relatedCategoryProducts.length > 0 && (
         <section style={{ marginTop: '3rem' }}>
           <div className="section-header">
             <div>
-              <h2 className="section-title">More from {vendor.name}</h2>
-              <p className="section-subtitle">Other unique items available in this vendor’s shop.</p>
+              <h2 className="section-title">Related in {product.categoryName}</h2>
+              <p className="section-subtitle">
+                Similar items from verified shops in the same category.
+              </p>
             </div>
-            <Link to={`/shop/${vendor.slug}`} className="section-link">
-              View full shop
+            <Link to={`/category/${product.categorySlug}`} className="section-link">
+              View all in category
             </Link>
           </div>
           <div className="grid-cards">
-            {sameVendorProducts.map((p) => (
+            {relatedCategoryProducts.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
           </div>

@@ -1,6 +1,6 @@
 /**
  * Generates crisp, reliable, zero-network-failure SVG data URLs
- * for shop logos, shop banners, and product cards.
+ * for shop logos, shop banners, and product image galleries.
  */
 function encodeSvg(svg: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
@@ -69,11 +69,14 @@ export function makeShopBanner(name: string, categorySlug: string): string {
 export function makeProductVisual(
   productName: string,
   categorySlug: string,
-  variantIndex = 0
+  variantIndex = 0,
+  subtitle?: string
 ): string {
   const [c1, c2, bg] = PALETTES[categorySlug] ?? ['#1d4ed8', '#3b82f6', '#eff6ff'];
   const initials = getInitials(productName);
-  const safeShort = productName.slice(0, 22).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const safeShort = (subtitle ?? productName.slice(0, 22))
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;');
   const cx = 120 + (variantIndex % 3) * 80;
   return encodeSvg(
     `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360">
@@ -87,7 +90,20 @@ export function makeProductVisual(
       <circle cx="${cx}" cy="90" r="110" fill="${c2}" fill-opacity="0.12"/>
       <rect x="145" y="70" width="190" height="175" rx="28" fill="url(#pg)"/>
       <text x="240" y="174" text-anchor="middle" fill="#ffffff" font-family="system-ui, sans-serif" font-size="54" font-weight="800">${initials}</text>
-      <text x="240" y="295" text-anchor="middle" fill="#0f172a" font-family="system-ui, sans-serif" font-size="20" font-weight="700">${safeShort}</text>
+      <text x="240" y="295" text-anchor="middle" fill="#0f172a" font-family="system-ui, sans-serif" font-size="19" font-weight="700">${safeShort}</text>
     </svg>`
   );
+}
+
+export function makeProductGallery(
+  productName: string,
+  categorySlug: string,
+  brand: string,
+  idx: number
+): string[] {
+  return [
+    makeProductVisual(productName, categorySlug, idx),
+    makeProductVisual(productName, categorySlug, idx + 1, `${brand} • Detail View`),
+    makeProductVisual(productName, categorySlug, idx + 2, `${brand} • Packaging`),
+  ];
 }

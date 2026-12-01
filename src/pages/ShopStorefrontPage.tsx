@@ -1,25 +1,51 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { MapPin, BadgeCheck, Truck, Calendar, ArrowLeft } from 'lucide-react';
+import { MapPin, BadgeCheck, Truck, Calendar, ArrowLeft, Search } from 'lucide-react';
 import { VENDORS } from '../data/vendors';
 import { PRODUCTS } from '../data/products';
+import { getShopReviews } from '../data/reviews';
 import { ProductCard } from '../components/marketplace/ProductCard';
+import { ReviewsSection } from '../components/marketplace/ReviewsSection';
 import { RatingStars } from '../components/common/RatingStars';
 import { EmptyState } from '../components/common/EmptyState';
 
 export const ShopStorefrontPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const [inStockOnly, setInStockOnly] = useState(false);
+  const [shopSearch, setShopSearch] = useState('');
+  const [selectedShopCategory, setSelectedShopCategory] = useState('all');
 
   const vendor = VENDORS.find((v) => v.slug === slug);
 
+  const allVendorProducts = useMemo(() => {
+    if (!vendor) return [];
+    return PRODUCTS.filter((p) => p.vendorId === vendor.id);
+  }, [vendor]);
+
+  const shopCategories = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of allVendorProducts) {
+      map.set(p.categorySlug, p.categoryName);
+    }
+    return Array.from(map.entries()).map(([catSlug, catName]) => ({ catSlug, catName }));
+  }, [allVendorProducts]);
+
   // Strictly isolated to this vendor's products only
   const vendorProducts = useMemo(() => {
-    if (!vendor) return [];
-    return PRODUCTS.filter(
-      (p) => p.vendorId === vendor.id && (!inStockOnly || p.inStock)
-    );
-  }, [vendor, inStockOnly]);
+    const q = shopSearch.trim().toLowerCase();
+    return allVendorProducts.filter((p) => {
+      if (inStockOnly && !p.inStock) return false;
+      if (selectedShopCategory !== 'all' && p.categorySlug !== selectedShopCategory) return false;
+      if (q) {
+        return (
+          p.name.toLowerCase().includes(q) ||
+          p.brand.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [allVendorProducts, inStockOnly, selectedShopCategory, shopSearch]);
 
   if (!vendor) {
     return (
@@ -33,6 +59,8 @@ export const ShopStorefrontPage: React.FC = () => {
       </div>
     );
   }
+
+  const shopReviews = getShopReviews(vendor.id);
 
   return (
     <div>
@@ -135,32 +163,93 @@ export const ShopStorefrontPage: React.FC = () => {
           <div>
             <h2 className="section-title">Products from {vendor.name}</h2>
             <p className="section-subtitle">
-              Showing {vendorProducts.length} unique item(s) exclusively from this storefront.
+              Showing {vendorProducts.length} of {allVendorProducts.length} unique item(s)
+              exclusively from this storefront.
             </p>
           </div>
-          <label
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              fontSize: '0.9rem',
-              fontWeight: 500,
-              cursor: 'pointer',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={inStockOnly}
-              onChange={(e) => setInStockOnly(e.target.checked)}
+        </div>
+
+        {/* Search & Category Filter within Shop */}
+        <div
+          style={{
+            backgroundColor: 'var(--lm-white)',
+            border: '1px solid var(--lm-slate-200)',
+            borderRadius: 'var(--radius-lg)',
+            padding: '0.9rem 1rem',
+            marginBottom: '1.5rem',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.85rem',
+          }}
+        >
+          <div style={{ position: 'relative', flex: '1 1 240px', maxWidth: '380px' }}>
+            <Search
+              size={15}
+              color="var(--lm-slate-400)"
+              style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)' }}
             />
-            <span>In-stock only</span>
-          </label>
+            <input
+              type="search"
+              placeholder={`Search inside ${vendor.name}...`}
+              value={shopSearch}
+              onChange={(e) => setShopSearch(e.target.value)}
+              aria-label={`Search products in ${vendor.name}`}
+              style={{
+                width: '100%',
+                padding: '0.52rem 0.75rem 0.52rem 2.1rem',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--lm-slate-300)',
+                fontSize: '0.88rem',
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+            <button
+              type="button"
+              className={`btn btn-sm ${selectedShopCategory === 'all' ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => setSelectedShopCategory('all')}
+            >
+              All ({allVendorProducts.length})
+            </button>
+            {shopCategories.map((c) => (
+              <button
+                key={c.catSlug}
+                type="button"
+                className={`btn btn-sm ${selectedShopCategory === c.catSlug ? 'btn-primary' : 'btn-outline'}`}
+                onClick={() => setSelectedShopCategory(c.catSlug)}
+              >
+                {c.catName}
+              </button>
+            ))}
+
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                fontSize: '0.86rem',
+                fontWeight: 500,
+                marginLeft: '0.5rem',
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={inStockOnly}
+                onChange={(e) => setInStockOnly(e.target.checked)}
+              />
+              <span>In-stock only</span>
+            </label>
+          </div>
         </div>
 
         {vendorProducts.length === 0 ? (
           <EmptyState
-            title="No products match your filter"
-            description="Uncheck the in-stock filter to view all items from this shop."
+            title="No products match your shop search"
+            description="Clear the shop search box or uncheck the in-stock filter to view all items from this store."
             actionLabel="Browse All Shops"
             actionTo="/vendors"
           />
@@ -171,6 +260,14 @@ export const ShopStorefrontPage: React.FC = () => {
             ))}
           </div>
         )}
+
+        {/* Shop Rating & Sample Reviews */}
+        <ReviewsSection
+          title={`Customer Reviews for ${vendor.name}`}
+          averageRating={vendor.rating}
+          totalReviews={vendor.reviewCount}
+          reviews={shopReviews}
+        />
       </div>
     </div>
   );

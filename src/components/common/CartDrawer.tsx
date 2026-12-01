@@ -100,9 +100,18 @@ export const CartDrawer: React.FC = () => {
                         {product.name}
                       </Link>
                       {vendor && (
-                        <span style={{ fontSize: '0.76rem', color: 'var(--lm-slate-500)' }}>
+                        <Link
+                          to={`/shop/${vendor.slug}`}
+                          onClick={closeCart}
+                          style={{
+                            fontSize: '0.76rem',
+                            color: 'var(--lm-blue-700)',
+                            fontWeight: 500,
+                            display: 'inline-block',
+                          }}
+                        >
                           Sold by {vendor.name}
-                        </span>
+                        </Link>
                       )}
                       <div
                         style={{
@@ -133,6 +142,7 @@ export const CartDrawer: React.FC = () => {
                             className="btn btn-outline btn-sm"
                             style={{ padding: '0.25rem 0.45rem' }}
                             onClick={() => updateQuantity(product.id, quantity + 1)}
+                            disabled={quantity >= product.stockCount}
                             aria-label="Increase quantity"
                           >
                             <Plus size={12} />
