@@ -22,6 +22,10 @@ import { AccountProfilePage } from './pages/account/AccountProfilePage';
 import { AccountAddressesPage } from './pages/account/AccountAddressesPage';
 import { AccountWishlistPage } from './pages/account/AccountWishlistPage';
 import { AccountOrdersPage } from './pages/account/AccountOrdersPage';
+import { OrderDetailPage } from './pages/account/OrderDetailPage';
+import { OrderConfirmationPage } from './pages/account/OrderConfirmationPage';
+import { CartPage } from './pages/checkout/CartPage';
+import { CheckoutPage } from './pages/checkout/CheckoutPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 const ScrollToTop: React.FC = () => {
@@ -50,6 +54,23 @@ export const App: React.FC = () => {
               <Route path="/category/:slug" element={<CategoryPage />} />
               <Route path="/become-a-vendor" element={<BecomeVendorPage />} />
               <Route path="/wishlist" element={<AccountWishlistPage />} />
+              <Route path="/cart" element={<CartPage />} />
+              <Route
+                path="/checkout"
+                element={
+                  <ProtectedRoute>
+                    <CheckoutPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/checkout/success/:groupId"
+                element={
+                  <ProtectedRoute>
+                    <OrderConfirmationPage />
+                  </ProtectedRoute>
+                }
+              />
 
               {/* Auth Routes */}
               <Route
@@ -109,6 +130,14 @@ export const App: React.FC = () => {
                 element={
                   <ProtectedRoute>
                     <AccountOrdersPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/account/orders/:orderId"
+                element={
+                  <ProtectedRoute>
+                    <OrderDetailPage />
                   </ProtectedRoute>
                 }
               />
