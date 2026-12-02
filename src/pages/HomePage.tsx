@@ -17,10 +17,12 @@ import { CategoryCard } from '../components/marketplace/CategoryCard';
 import { VendorCard } from '../components/marketplace/VendorCard';
 import { ProductCard } from '../components/marketplace/ProductCard';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 
 export const HomePage: React.FC = () => {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const { showToast } = useCart();
+  const { profile } = useAuth();
 
   // Curated discovery: only featured vendors & trending products on homepage
   const featuredVendors = VENDORS.filter((v) => v.isFeatured).slice(0, 6);
@@ -317,6 +319,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 12. Become a Vendor Promotional Section */}
+      {profile?.role !== 'admin' && profile?.role !== 'vendor' && (
       <section className="section">
         <div className="container">
           <div
@@ -351,6 +354,7 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       </section>
+      )}
 
       {/* 13. Newsletter Subscription UI */}
       <section className="section" style={{ paddingTop: 0 }}>

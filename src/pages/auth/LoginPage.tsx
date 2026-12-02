@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, LogIn, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, LogIn, AlertCircle, User, Store, ShieldCheck } from 'lucide-react';
 import { supabase, SUPABASE_CONFIG_ERROR } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { isValidEmail } from '../../utils/validators';
@@ -10,12 +10,15 @@ interface LocationState {
   from?: { pathname: string; search?: string };
 }
 
+type LoginAccountType = 'customer' | 'vendor' | 'admin';
+
 export const LoginPage: React.FC = () => {
   const { isConfigured, sessionNotice, clearSessionNotice } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const state = location.state as LocationState | null;
 
+  const [accountType, setAccountType] = useState<LoginAccountType>('customer');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -41,21 +44,87 @@ export const LoginPage: React.FC = () => {
     }
 
     setSubmitting(true);
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
     });
-    setSubmitting(false);
 
-    if (error) {
-      setErrorMsg(error.message);
+    if (error || !data.user) {
+      setSubmitting(false);
+      setErrorMsg(error?.message || 'Unable to sign in.');
       return;
     }
 
-    const redirectTo = state?.from
-      ? `${state.from.pathname}${state.from.search ?? ''}`
-      : '/account';
-    navigate(redirectTo, { replace: true });
+    const { data: profileData, error: profileError } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', data.user.id)
+      .single();
+
+    if (profileError || !profileData) {
+      await supabase.auth.signOut();
+      setSubmitting(false);
+      setErrorMsg('Unable to verify account role. Please try again.');
+      return;
+    }
+
+    const actualRole = profileData.role as LoginAccountType;
+
+    if (accountType === 'customer') {
+      if (actualRole !== 'customer') {
+        await supabase.auth.signOut();
+        setSubmitting(false);
+        setErrorMsg(`This account is registered as "${actualRole}", not a Customer account.`);
+        return;
+      }
+      setSubmitting(false);
+      const redirectTo = state?.from ? `${state.from.pathname}${state.from.search ?? ''}` : '/account';
+      navigate(redirectTo, { replace: true });
+      return;
+    }
+
+    if (accountType === 'vendor') {
+      if (actualRole !== 'vendor') {
+        await supabase.auth.signOut();
+        setSubmitting(false);
+        setErrorMsg(
+          actualRole === 'customer'
+            ? 'This account is not an approved vendor yet. Please sign in as Customer to check your application status.'
+            : `This account is registered as "${actualRole}", not a Vendor account.`
+        );
+        return;
+      }
+
+      const { data: approvedShop } = await supabase
+        .from('shops')
+        .select('id')
+        .eq('vendor_id', data.user.id)
+        .eq('approval_status', 'approved')
+        .maybeSingle();
+
+      if (!approvedShop) {
+        await supabase.auth.signOut();
+        setSubmitting(false);
+        setErrorMsg('Your vendor shop is not approved yet.');
+        return;
+      }
+
+      setSubmitting(false);
+      navigate('/vendor/dashboard', { replace: true });
+      return;
+    }
+
+    // accountType === 'admin'
+    const { data: isAdminRpc, error: adminRpcError } = await supabase.rpc('is_admin');
+    if (actualRole !== 'admin' || adminRpcError || isAdminRpc !== true) {
+      await supabase.auth.signOut();
+      setSubmitting(false);
+      setErrorMsg('Unauthorized: This account does not have Administrator privileges.');
+      return;
+    }
+
+    setSubmitting(false);
+    navigate('/admin', { replace: true });
   };
 
   return (
@@ -72,9 +141,61 @@ export const LoginPage: React.FC = () => {
         <h1 className="section-title" style={{ fontSize: '1.65rem' }}>
           Sign In to LOCAL MARKET
         </h1>
-        <p style={{ color: 'var(--lm-slate-500)', fontSize: '0.92rem', marginTop: '0.35rem', marginBottom: '1.5rem' }}>
-          Access your profile, saved addresses, and wishlist.
+        <p style={{ color: 'var(--lm-slate-500)', fontSize: '0.92rem', marginTop: '0.35rem', marginBottom: '1.15rem' }}>
+          Select your account type and sign in.
         </p>
+
+        <div
+          role="tablist"
+          aria-label="Account type"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: '0.5rem',
+            marginBottom: '1.25rem',
+          }}
+        >
+          {(
+            [
+              { id: 'customer', label: 'Customer', icon: User },
+              { id: 'vendor', label: 'Vendor', icon: Store },
+              { id: 'admin', label: 'Admin', icon: ShieldCheck },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = accountType === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setAccountType(tab.id);
+                  setErrorMsg(null);
+                }}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.3rem',
+                  padding: '0.65rem 0.5rem',
+                  borderRadius: 'var(--radius-md)',
+                  border: active ? '2px solid var(--lm-blue-700)' : '1px solid var(--lm-slate-200)',
+                  background: active ? 'var(--lm-blue-50)' : 'var(--lm-white)',
+                  color: active ? 'var(--lm-blue-800)' : 'var(--lm-slate-600)',
+                  fontWeight: active ? 700 : 500,
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <Icon size={17} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
         {!isConfigured && <SupabaseNotice />}
 

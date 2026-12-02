@@ -1,11 +1,21 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { CartProvider } from './context/CartContext';
 import { Layout } from './components/layout/Layout';
 import { ProtectedRoute } from './components/guards/ProtectedRoute';
 import { GuestOnlyRoute } from './components/guards/GuestOnlyRoute';
 import { ApprovedVendorRoute } from './components/guards/ApprovedVendorRoute';
+import { AdminRoute } from './components/guards/AdminRoute';
+import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
+import { AdminApplicationsPage } from './pages/admin/AdminApplicationsPage';
+import { AdminVendorsPage } from './pages/admin/AdminVendorsPage';
+import { AdminProductsPage } from './pages/admin/AdminProductsPage';
+import { AdminCustomersPage } from './pages/admin/AdminCustomersPage';
+import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
+import { AdminSupportPage } from './pages/admin/AdminSupportPage';
+import { AdminNotificationsPage } from './pages/admin/AdminNotificationsPage';
 import { HomePage } from './pages/HomePage';
 import { VendorsDirectoryPage } from './pages/VendorsDirectoryPage';
 import { ShopStorefrontPage } from './pages/ShopStorefrontPage';
@@ -57,7 +67,8 @@ export const App: React.FC = () => {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <CartProvider>
+        <ThemeProvider>
+          <CartProvider>
           <ScrollToTop />
           <Layout>
             <Routes>
@@ -291,10 +302,77 @@ export const App: React.FC = () => {
                 }
               />
 
+              {/* Admin Routes */}
+              <Route
+                path="/admin"
+                element={
+                  <AdminRoute>
+                    <AdminOverviewPage />
+                  </AdminRoute>
+                }
+              />
+              <Route
+                path="/admin/applications"
+                element={
+                  <AdminRoute>
+                    <AdminApplicationsPage />
+                  </AdminRoute>
+                }
+              />
+              <Route
+                path="/admin/vendors"
+                element={
+                  <AdminRoute>
+                    <AdminVendorsPage />
+                  </AdminRoute>
+                }
+              />
+              <Route
+                path="/admin/products"
+                element={
+                  <AdminRoute>
+                    <AdminProductsPage />
+                  </AdminRoute>
+                }
+              />
+              <Route
+                path="/admin/customers"
+                element={
+                  <AdminRoute>
+                    <AdminCustomersPage />
+                  </AdminRoute>
+                }
+              />
+              <Route
+                path="/admin/orders"
+                element={
+                  <AdminRoute>
+                    <AdminOrdersPage />
+                  </AdminRoute>
+                }
+              />
+              <Route
+                path="/admin/support"
+                element={
+                  <AdminRoute>
+                    <AdminSupportPage />
+                  </AdminRoute>
+                }
+              />
+              <Route
+                path="/admin/notifications"
+                element={
+                  <AdminRoute>
+                    <AdminNotificationsPage />
+                  </AdminRoute>
+                }
+              />
+
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Layout>
         </CartProvider>
+        </ThemeProvider>
       </AuthProvider>
     </BrowserRouter>
   );

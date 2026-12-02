@@ -2,8 +2,11 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShoppingBag, Mail, Phone, MapPin } from 'lucide-react';
 import { CATEGORIES } from '../../data/categories';
+import { useAuth } from '../../context/AuthContext';
 
 export const Footer: React.FC = () => {
+  const { profile } = useAuth();
+  const hideVendorCta = profile?.role === 'admin' || profile?.role === 'vendor';
   return (
     <footer className="site-footer">
       <div className="container">
@@ -29,7 +32,9 @@ export const Footer: React.FC = () => {
               <li><Link to="/">Home</Link></li>
               <li><Link to="/vendors">Browse All Shops</Link></li>
               <li><Link to="/products">Explore All Products</Link></li>
-              <li><Link to="/become-a-vendor">Become a Vendor (₹999/yr)</Link></li>
+              {!hideVendorCta && (
+                <li><Link to="/become-a-vendor">Become a Vendor (₹999/yr)</Link></li>
+              )}
             </ul>
           </div>
 

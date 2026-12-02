@@ -21,8 +21,18 @@ export const AccountLayout: React.FC<{ children: React.ReactNode }> = ({ childre
     { to: '/account/notifications', label: 'Notifications', icon: Bell, end: false },
     { to: '/account/support', label: 'Customer Support', icon: LifeBuoy, end: false },
     {
-      to: profile?.role === 'vendor' ? '/vendor/dashboard' : '/vendor/application-status',
-      label: profile?.role === 'vendor' ? 'Vendor Dashboard' : 'Vendor Application',
+      to:
+        profile?.role === 'admin'
+          ? '/admin'
+          : profile?.role === 'vendor'
+            ? '/vendor/dashboard'
+            : '/vendor/application-status',
+      label:
+        profile?.role === 'admin'
+          ? 'Admin Dashboard'
+          : profile?.role === 'vendor'
+            ? 'Vendor Dashboard'
+            : 'Vendor Application',
       icon: Store,
       end: false,
     },

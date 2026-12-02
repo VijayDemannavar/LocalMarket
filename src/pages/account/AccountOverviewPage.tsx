@@ -37,7 +37,9 @@ export const AccountOverviewPage: React.FC = () => {
           padding: '1.75rem',
         }}
       >
-        <span className="badge badge-blue">Customer Account</span>
+        <span className="badge badge-blue">
+          {profile?.role === 'admin' ? 'Admin Dashboard' : 'Customer Account'}
+        </span>
         <h1 className="section-title" style={{ marginTop: '0.5rem' }}>
           Welcome back, {profile?.full_name ?? 'Shopper'}
         </h1>

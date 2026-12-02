@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   Search,
+  Sun,
+  Moon,
   ShoppingCart,
   Heart,
   User,
@@ -12,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { CATEGORIES } from '../../data/categories';
 
 export const Header: React.FC = () => {
@@ -20,6 +23,7 @@ export const Header: React.FC = () => {
   const navigate = useNavigate();
   const { totalItems, wishlistIds, openCart } = useCart();
   const { user, profile } = useAuth();
+  const { mode, toggleMode } = useTheme();
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,6 +104,17 @@ export const Header: React.FC = () => {
 
             <button
               type="button"
+              className="icon-action-btn"
+              onClick={toggleMode}
+              aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {mode === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+              <span className="icon-action-label">{mode === 'dark' ? 'Light' : 'Dark'}</span>
+            </button>
+
+            <button
+              type="button"
               className="icon-action-btn mobile-menu-btn"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
@@ -173,15 +188,37 @@ export const Header: React.FC = () => {
               </li>
             ))}
             <li>
-              <NavLink
-                to="/become-a-vendor"
-                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-                style={{ color: 'var(--lm-orange-600)', fontWeight: 600 }}
-              >
-                <Store size={15} />
-                Become a Vendor
-              </NavLink>
+              {profile?.role === 'admin' ? (
+                <NavLink
+                  to="/admin"
+                  className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                  onClick={() => setMobileMenuOpen(false)}
+                  style={{ color: 'var(--lm-blue-700)', fontWeight: 600 }}
+                >
+                  <Store size={15} />
+                  Admin Dashboard
+                </NavLink>
+              ) : profile?.role === 'vendor' ? (
+                <NavLink
+                  to="/vendor/dashboard"
+                  className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                  onClick={() => setMobileMenuOpen(false)}
+                  style={{ color: 'var(--lm-blue-700)', fontWeight: 600 }}
+                >
+                  <Store size={15} />
+                  Vendor Dashboard
+                </NavLink>
+              ) : (
+                <NavLink
+                  to="/become-a-vendor"
+                  className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                  onClick={() => setMobileMenuOpen(false)}
+                  style={{ color: 'var(--lm-orange-600)', fontWeight: 600 }}
+                >
+                  <Store size={15} />
+                  Become a Vendor
+                </NavLink>
+              )}
             </li>
           </ul>
         </div>

@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { isValidIndianMobile, normalizeIndianMobile } from '../../utils/validators';
 import { AccountLayout } from './AccountLayout';
+import { ThemeSettingsCard } from '../../components/common/ThemeSettingsCard';
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
@@ -296,6 +297,7 @@ export const AccountProfilePage: React.FC = () => {
           </div>
         </form>
       </div>
+      <ThemeSettingsCard />
     </AccountLayout>
   );
 };

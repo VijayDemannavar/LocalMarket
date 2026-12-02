@@ -7,7 +7,7 @@ interface LocationState {
 }
 
 export const GuestOnlyRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, loading } = useAuth();
+  const { user, profile, loading } = useAuth();
   const location = useLocation();
   const state = location.state as LocationState | null;
 
@@ -20,9 +20,15 @@ export const GuestOnlyRoute: React.FC<{ children: React.ReactNode }> = ({ childr
   }
 
   if (user) {
+    const defaultTarget =
+      profile?.role === 'admin'
+        ? '/admin'
+        : profile?.role === 'vendor'
+          ? '/vendor/dashboard'
+          : '/account';
     const target = state?.from
       ? `${state.from.pathname}${state.from.search ?? ''}`
-      : '/account';
+      : defaultTarget;
     return <Navigate to={target} replace />;
   }
 

@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { VendorDashboardLayout } from './VendorDashboardLayout';
+import { ThemeSettingsCard } from '../../../components/common/ThemeSettingsCard';
 
 export const VendorSettingsPage: React.FC = () => {
   const { profile, user } = useAuth();
@@ -41,6 +42,7 @@ export const VendorSettingsPage: React.FC = () => {
           </Link>
         </div>
       </div>
+      <ThemeSettingsCard />
     </VendorDashboardLayout>
   );
 };
