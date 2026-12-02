@@ -10,8 +10,7 @@ import {
   Plus,
   Minus,
 } from 'lucide-react';
-import { PRODUCTS } from '../data/products';
-import { VENDORS } from '../data/vendors';
+import { useCatalog } from '../hooks/useCatalog';
 import { getProductReviews } from '../data/reviews';
 import { useCart } from '../context/CartContext';
 import { discountPercentage, formatInr } from '../utils/formatters';
@@ -22,17 +21,26 @@ import { EmptyState } from '../components/common/EmptyState';
 
 export const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const { products, vendors, loading } = useCatalog();
   const [quantity, setQuantity] = useState(1);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const { addToCart, toggleWishlist, isWishlisted } = useCart();
 
-  const product = PRODUCTS.find((p) => p.id === id);
-  const vendor = product ? VENDORS.find((v) => v.id === product.vendorId) : undefined;
+  const product = products.find((p) => p.id === id);
+  const vendor = product ? vendors.find((v) => v.id === product.vendorId) : undefined;
 
   useEffect(() => {
     setQuantity(1);
     setActiveImageIdx(0);
   }, [id]);
+
+  if (loading && !product) {
+    return (
+      <div className="container section" style={{ textAlign: 'center', paddingBlock: '4rem' }}>
+        <p style={{ color: 'var(--lm-slate-500)', fontWeight: 600 }}>Loading product details...</p>
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -52,7 +60,7 @@ export const ProductDetailPage: React.FC = () => {
   const gallery = product.images.length > 0 ? product.images : [product.imageUrl];
   const activeImage = gallery[activeImageIdx] ?? product.imageUrl;
 
-  const relatedCategoryProducts = PRODUCTS.filter(
+  const relatedCategoryProducts = products.filter(
     (p) => p.categorySlug === product.categorySlug && p.id !== product.id
   ).slice(0, 4);
 

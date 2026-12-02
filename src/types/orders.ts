@@ -1,4 +1,4 @@
-export type PaymentMethod = 'razorpay' | 'cod';
+export type PaymentMethod = 'phonepe' | 'paytm' | 'cod' | 'razorpay';
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded';
 export type OrderStatus =
   | 'pending'

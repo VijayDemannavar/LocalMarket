@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { PRODUCTS } from '../data/products';
-import { VENDORS } from '../data/vendors';
+import { useCatalog } from '../hooks/useCatalog';
 import { ProductCard } from '../components/marketplace/ProductCard';
 import { VendorCard } from '../components/marketplace/VendorCard';
 import { ProductFiltersPanel } from '../components/marketplace/ProductFiltersPanel';
@@ -13,6 +12,7 @@ import {
 } from '../utils/productFiltering';
 
 export const SearchPage: React.FC = () => {
+  const { products, vendors, loading } = useCatalog();
   const [searchParams] = useSearchParams();
   const query = (searchParams.get('q') ?? '').trim();
   const qLower = query.toLowerCase();
@@ -27,18 +27,18 @@ export const SearchPage: React.FC = () => {
 
   const matchingVendors = useMemo(() => {
     if (!qLower) return [];
-    return VENDORS.filter(
+    return vendors.filter(
       (v) =>
         v.name.toLowerCase().includes(qLower) ||
         v.description.toLowerCase().includes(qLower) ||
         v.city.toLowerCase().includes(qLower) ||
         v.categoryName.toLowerCase().includes(qLower)
     );
-  }, [qLower]);
+  }, [vendors, qLower]);
 
   const matchingProducts = useMemo(
     () =>
-      filterAndSortProducts(PRODUCTS, VENDORS, {
+      filterAndSortProducts(products, vendors, {
         query,
         categorySlug: selectedCategory,
         vendorId: selectedVendor,
@@ -48,7 +48,7 @@ export const SearchPage: React.FC = () => {
         stockStatus,
         sortBy,
       }),
-    [query, selectedCategory, selectedVendor, minPrice, maxPrice, minRating, stockStatus, sortBy]
+    [products, vendors, query, selectedCategory, selectedVendor, minPrice, maxPrice, minRating, stockStatus, sortBy]
   );
 
   const handleReset = () => {
@@ -76,6 +76,7 @@ export const SearchPage: React.FC = () => {
       </div>
 
       <ProductFiltersPanel
+        vendors={vendors}
         selectedCategory={selectedCategory}
         onCategoryChange={setSelectedCategory}
         selectedVendor={selectedVendor}
@@ -93,7 +94,9 @@ export const SearchPage: React.FC = () => {
         onReset={handleReset}
       />
 
-      {matchingVendors.length === 0 && matchingProducts.length === 0 ? (
+      {loading ? (
+        <p style={{ color: 'var(--lm-slate-500)', paddingBlock: '2rem' }}>Searching live catalog...</p>
+      ) : matchingVendors.length === 0 && matchingProducts.length === 0 ? (
         <EmptyState
           title={`No results for "${query || 'your filters'}"`}
           description="Try another keyword such as TechCore, Jaipur, sourdough, kurta, or reset your filters."

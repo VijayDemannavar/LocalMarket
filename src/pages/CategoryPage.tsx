@@ -1,14 +1,14 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
 import { CATEGORIES } from '../data/categories';
-import { VENDORS } from '../data/vendors';
-import { PRODUCTS } from '../data/products';
+import { useCatalog } from '../hooks/useCatalog';
 import { VendorCard } from '../components/marketplace/VendorCard';
 import { ProductCard } from '../components/marketplace/ProductCard';
 import { EmptyState } from '../components/common/EmptyState';
 
 export const CategoryPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
+  const { vendors, products } = useCatalog();
   const category = CATEGORIES.find((c) => c.slug === slug);
 
   if (!category) {
@@ -24,8 +24,8 @@ export const CategoryPage: React.FC = () => {
     );
   }
 
-  const categoryVendors = VENDORS.filter((v) => v.categorySlug === category.slug);
-  const categoryProducts = PRODUCTS.filter((p) => p.categorySlug === category.slug);
+  const categoryVendors = vendors.filter((v) => v.categorySlug === category.slug);
+  const categoryProducts = products.filter((p) => p.categorySlug === category.slug);
 
   return (
     <div className="container section">

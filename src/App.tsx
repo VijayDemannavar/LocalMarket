@@ -27,11 +27,19 @@ import { OrderDetailPage } from './pages/account/OrderDetailPage';
 import { OrderConfirmationPage } from './pages/account/OrderConfirmationPage';
 import { CartPage } from './pages/checkout/CartPage';
 import { CheckoutPage } from './pages/checkout/CheckoutPage';
+import { PaymentStatusPage } from './pages/checkout/PaymentStatusPage';
 import { VendorApplyPage } from './pages/vendor/VendorApplyPage';
 import { VendorApplicationStatusPage } from './pages/vendor/VendorApplicationStatusPage';
 import { ShopOnboardingPage } from './pages/vendor/ShopOnboardingPage';
 import { SubscriptionSelectPage } from './pages/vendor/SubscriptionSelectPage';
 import { SubscriptionStatusPage } from './pages/vendor/SubscriptionStatusPage';
+import { VendorOverviewPage } from './pages/vendor/dashboard/VendorOverviewPage';
+import { VendorProductsPage } from './pages/vendor/dashboard/VendorProductsPage';
+import { VendorOrdersPage } from './pages/vendor/dashboard/VendorOrdersPage';
+import { VendorAnalyticsPage } from './pages/vendor/dashboard/VendorAnalyticsPage';
+import { VendorNotificationsPage } from './pages/vendor/dashboard/VendorNotificationsPage';
+import { VendorReviewsPage } from './pages/vendor/dashboard/VendorReviewsPage';
+import { VendorSettingsPage } from './pages/vendor/dashboard/VendorSettingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 const ScrollToTop: React.FC = () => {
@@ -74,6 +82,14 @@ export const App: React.FC = () => {
                 element={
                   <ProtectedRoute>
                     <OrderConfirmationPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/payment/status"
+                element={
+                  <ProtectedRoute>
+                    <PaymentStatusPage />
                   </ProtectedRoute>
                 }
               />
@@ -186,6 +202,64 @@ export const App: React.FC = () => {
                 element={
                   <ApprovedVendorRoute>
                     <SubscriptionStatusPage />
+                  </ApprovedVendorRoute>
+                }
+              />
+
+              {/* Stage 7: Complete Vendor Dashboard (Approved Vendors Only) */}
+              <Route
+                path="/vendor/dashboard"
+                element={
+                  <ApprovedVendorRoute>
+                    <VendorOverviewPage />
+                  </ApprovedVendorRoute>
+                }
+              />
+              <Route
+                path="/vendor/products"
+                element={
+                  <ApprovedVendorRoute>
+                    <VendorProductsPage />
+                  </ApprovedVendorRoute>
+                }
+              />
+              <Route
+                path="/vendor/orders"
+                element={
+                  <ApprovedVendorRoute>
+                    <VendorOrdersPage />
+                  </ApprovedVendorRoute>
+                }
+              />
+              <Route
+                path="/vendor/analytics"
+                element={
+                  <ApprovedVendorRoute>
+                    <VendorAnalyticsPage />
+                  </ApprovedVendorRoute>
+                }
+              />
+              <Route
+                path="/vendor/notifications"
+                element={
+                  <ApprovedVendorRoute>
+                    <VendorNotificationsPage />
+                  </ApprovedVendorRoute>
+                }
+              />
+              <Route
+                path="/vendor/reviews"
+                element={
+                  <ApprovedVendorRoute>
+                    <VendorReviewsPage />
+                  </ApprovedVendorRoute>
+                }
+              />
+              <Route
+                path="/vendor/settings"
+                element={
+                  <ApprovedVendorRoute>
+                    <VendorSettingsPage />
                   </ApprovedVendorRoute>
                 }
               />

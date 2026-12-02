@@ -3,15 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, CreditCard, Info, AlertCircle, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
-import {
-  isRazorpayConfigured,
-  loadRazorpayScript,
-  RAZORPAY_KEY_ID,
-} from '../../lib/razorpay';
+import { createPhonePePayment, isPhonePeEnabled } from '../../services/phonepeService';
+import { initiatePaytmTransaction, isPaytmEnabled } from '../../services/paytmService';
 
 export const SubscriptionSelectPage: React.FC = () => {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const [gateway, setGateway] = useState<'phonepe' | 'paytm'>('phonepe');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -19,8 +17,21 @@ export const SubscriptionSelectPage: React.FC = () => {
     setErrorMsg(null);
     if (!supabase || !user) return;
 
+    if (gateway === 'phonepe' && !isPhonePeEnabled) {
+      setErrorMsg(
+        'PhonePe is not enabled yet. Set VITE_PHONEPE_ENABLED=true and configure PhonePe v2 OAuth secrets in Supabase Edge Functions.'
+      );
+      return;
+    }
+
+    if (gateway === 'paytm' && !isPaytmEnabled) {
+      setErrorMsg(
+        'Paytm is not enabled yet. Set VITE_PAYTM_ENABLED=true and configure Paytm merchant secrets in Supabase Edge Functions.'
+      );
+      return;
+    }
+
     setSubmitting(true);
-    // 1. Create/transition subscription to 'pending_payment' via secure RPC
     const { data: reqData, error: reqErr } = await supabase.rpc('request_optional_subscription');
 
     if (reqErr || !reqData?.subscription_id) {
@@ -35,72 +46,36 @@ export const SubscriptionSelectPage: React.FC = () => {
       return;
     }
 
-    if (!isRazorpayConfigured) {
+    if (gateway === 'phonepe') {
+      const { data: ppData, error: ppErr } = await createPhonePePayment({
+        purpose: 'vendor_subscription',
+        subscription_id: reqData.subscription_id,
+        redirect_url: `${window.location.origin}/payment/status?gateway=phonepe`,
+      });
       setSubmitting(false);
-      setErrorMsg(
-        'Subscription request saved as pending_payment. Razorpay is not configured yet (add VITE_RAZORPAY_KEY_ID and deploy create-subscription-order Edge Function to complete Test Mode payment).'
-      );
+
+      if (ppErr || !ppData?.redirect_url) {
+        setErrorMsg(ppErr ?? 'Failed to start PhonePe subscription payment.');
+        return;
+      }
+      window.location.href = ppData.redirect_url;
       return;
     }
 
-    const loaded = await loadRazorpayScript();
-    if (!loaded || !window.Razorpay) {
-      setSubmitting(false);
-      setErrorMsg('Failed to load Razorpay Checkout SDK.');
-      return;
-    }
-
-    const { data: orderData, error: orderErr } = await supabase.functions.invoke(
-      'create-subscription-order',
-      { body: { subscription_id: reqData.subscription_id } }
-    );
-
-    if (orderErr || !orderData?.razorpay_order_id) {
-      setSubmitting(false);
-      setErrorMsg(
-        orderErr?.message ??
-          'Unable to create Razorpay subscription order. Ensure create-subscription-order Edge Function is deployed.'
-      );
-      return;
-    }
-
-    const rzp = new window.Razorpay({
-      key: orderData.key_id ?? RAZORPAY_KEY_ID,
-      amount: orderData.amount_paise,
-      currency: 'INR',
-      name: 'LOCAL MARKET',
-      description: 'Optional Annual Vendor Plan (12 Months)',
-      order_id: orderData.razorpay_order_id,
-      prefill: {
-        name: profile?.full_name ?? '',
-        email: profile?.email ?? user.email ?? '',
-        contact: profile?.phone ?? '',
-      },
-      theme: { color: '#1d4ed8' },
-      handler: async (response) => {
-        const { error: verifyErr } = await supabase!.functions.invoke('verify-razorpay-payment', {
-          body: {
-            razorpay_order_id: response.razorpay_order_id,
-            razorpay_payment_id: response.razorpay_payment_id,
-            razorpay_signature: response.razorpay_signature,
-          },
-        });
-        setSubmitting(false);
-        if (verifyErr) {
-          setErrorMsg(verifyErr.message);
-          return;
-        }
-        navigate('/vendor/subscription', { replace: true });
-      },
-      modal: {
-        ondismiss: () => {
-          setSubmitting(false);
-          setErrorMsg('Payment was cancelled before completion. Your subscription remains pending_payment.');
-        },
-      },
+    const { data: ptmData, error: ptmErr } = await initiatePaytmTransaction({
+      purpose: 'vendor_subscription',
+      subscription_id: reqData.subscription_id,
     });
+    setSubmitting(false);
 
-    rzp.open();
+    if (ptmErr || !ptmData) {
+      setErrorMsg(ptmErr ?? 'Failed to start Paytm subscription payment.');
+      return;
+    }
+
+    navigate(`/payment/status?gateway=paytm&txnId=${encodeURIComponent(ptmData.order_id)}`, {
+      replace: true,
+    });
   };
 
   return (
@@ -163,11 +138,22 @@ export const SubscriptionSelectPage: React.FC = () => {
             ))}
           </ul>
 
+          <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, cursor: 'pointer' }}>
+              <input type="radio" name="sub-gw" checked={gateway === 'phonepe'} onChange={() => setGateway('phonepe')} />
+              <span>Pay via PhonePe</span>
+            </label>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, cursor: 'pointer' }}>
+              <input type="radio" name="sub-gw" checked={gateway === 'paytm'} onChange={() => setGateway('paytm')} />
+              <span>Pay via Paytm</span>
+            </label>
+          </div>
+
           <div style={{ display: 'flex', gap: '0.5rem', fontSize: '0.82rem', color: 'var(--lm-blue-900)', marginBottom: '1.15rem' }}>
             <Info size={16} style={{ flexShrink: 0, marginTop: 2 }} />
             <span>
-              Clicking below will never auto-charge you; it opens Razorpay Test Mode checkout if
-              configured, or records an optional request.
+              Clicking below will never auto-charge you; it initiates a PhonePe or Paytm payment if
+              merchant credentials are configured, or records an optional request.
             </span>
           </div>
 
@@ -179,7 +165,7 @@ export const SubscriptionSelectPage: React.FC = () => {
               onClick={handleSubscribe}
             >
               <CreditCard size={16} />
-              <span>{submitting ? 'Preparing...' : 'Opt In & Pay ₹999 (Optional)'}</span>
+              <span>{submitting ? 'Preparing...' : `Opt In & Pay ₹999 via ${gateway === 'phonepe' ? 'PhonePe' : 'Paytm'}`}</span>
             </button>
             <Link to="/vendor/subscription" className="btn btn-outline">
               Skip for Now (Keep Optional)

@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { MapPin, BadgeCheck, Truck, Calendar, ArrowLeft, Search } from 'lucide-react';
-import { VENDORS } from '../data/vendors';
-import { PRODUCTS } from '../data/products';
+import { useCatalog } from '../hooks/useCatalog';
 import { getShopReviews } from '../data/reviews';
 import { ProductCard } from '../components/marketplace/ProductCard';
 import { ReviewsSection } from '../components/marketplace/ReviewsSection';
@@ -11,16 +10,17 @@ import { EmptyState } from '../components/common/EmptyState';
 
 export const ShopStorefrontPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
+  const { vendors, products, loading } = useCatalog();
   const [inStockOnly, setInStockOnly] = useState(false);
   const [shopSearch, setShopSearch] = useState('');
   const [selectedShopCategory, setSelectedShopCategory] = useState('all');
 
-  const vendor = VENDORS.find((v) => v.slug === slug);
+  const vendor = vendors.find((v) => v.slug === slug);
 
   const allVendorProducts = useMemo(() => {
     if (!vendor) return [];
-    return PRODUCTS.filter((p) => p.vendorId === vendor.id);
-  }, [vendor]);
+    return products.filter((p) => p.vendorId === vendor.id);
+  }, [vendor, products]);
 
   const shopCategories = useMemo(() => {
     const map = new Map<string, string>();
@@ -46,6 +46,14 @@ export const ShopStorefrontPage: React.FC = () => {
       return true;
     });
   }, [allVendorProducts, inStockOnly, selectedShopCategory, shopSearch]);
+
+  if (loading && !vendor) {
+    return (
+      <div className="container section" style={{ textAlign: 'center', paddingBlock: '4rem' }}>
+        <p style={{ color: 'var(--lm-slate-500)', fontWeight: 600 }}>Loading shop storefront...</p>
+      </div>
+    );
+  }
 
   if (!vendor) {
     return (

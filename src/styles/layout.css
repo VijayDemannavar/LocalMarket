@@ -221,6 +221,35 @@
 }
 
 @media (max-width: 900px) {
+  .header-main {
+    gap: 0.5rem;
+    padding-block: 0.65rem;
+  }
+  .brand-logo {
+    min-width: 0;
+    flex-shrink: 1;
+    gap: 0.5rem;
+  }
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+  .brand-name {
+    font-size: 1rem;
+  }
+  .brand-tagline {
+    font-size: 0.65rem;
+  }
+  .header-actions {
+    gap: 0.15rem;
+    flex-shrink: 0;
+  }
+  .icon-action-btn {
+    padding: 0.42rem;
+    min-width: 36px;
+    justify-content: center;
+  }
   .header-search.desktop-only {
     display: none;
   }
@@ -243,6 +272,19 @@
     flex-direction: column;
     align-items: stretch;
     padding-block: 0.75rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .brand-tagline {
+    display: none;
+  }
+  .brand-name {
+    font-size: 0.92rem;
+  }
+  .icon-action-btn {
+    padding: 0.35rem;
+    min-width: 32px;
   }
 }
 

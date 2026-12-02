@@ -1,24 +1,25 @@
 import React, { useMemo, useState } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
-import { VENDORS } from '../data/vendors';
+import { useCatalog } from '../hooks/useCatalog';
 import { CATEGORIES } from '../data/categories';
 import { VendorCard } from '../components/marketplace/VendorCard';
 import { EmptyState } from '../components/common/EmptyState';
 
 export const VendorsDirectoryPage: React.FC = () => {
+  const { vendors } = useCatalog();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedCity, setSelectedCity] = useState('all');
   const [sortBy, setSortBy] = useState<'rating' | 'name'>('rating');
 
   const cities = useMemo(
-    () => Array.from(new Set(VENDORS.map((v) => v.city))).sort(),
-    []
+    () => Array.from(new Set(vendors.map((v) => v.city))).sort(),
+    [vendors]
   );
 
   const filteredVendors = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return VENDORS.filter((v) => {
+    return vendors.filter((v) => {
       const matchesQuery =
         !q ||
         v.name.toLowerCase().includes(q) ||
@@ -31,7 +32,7 @@ export const VendorsDirectoryPage: React.FC = () => {
     }).sort((a, b) =>
       sortBy === 'rating' ? b.rating - a.rating : a.name.localeCompare(b.name)
     );
-  }, [search, selectedCategory, selectedCity, sortBy]);
+  }, [vendors, search, selectedCategory, selectedCity, sortBy]);
 
   return (
     <div className="container section">
@@ -39,7 +40,7 @@ export const VendorsDirectoryPage: React.FC = () => {
         <div>
           <h1 className="section-title">Local Vendor Directory</h1>
           <p className="section-subtitle">
-            Browse all {VENDORS.length} verified neighborhood shops across India. Click any shop to
+            Browse all {vendors.length} verified neighborhood shops across India. Click any shop to
             view its dedicated storefront.
           </p>
         </div>

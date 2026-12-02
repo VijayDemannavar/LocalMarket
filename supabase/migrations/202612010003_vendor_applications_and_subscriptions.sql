@@ -701,3 +701,7 @@ GRANT EXECUTE ON FUNCTION public.cancel_vendor_subscription(uuid) TO authenticat
 
 REVOKE ALL ON FUNCTION public.review_vendor_subscription(uuid, text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.review_vendor_subscription(uuid, text, text) TO authenticated;
+
+-- 13. Minimum Table Grants for public.shops (protected by RLS + protect_shop_admin_fields)
+GRANT SELECT ON TABLE public.shops TO anon, authenticated;
+GRANT UPDATE ON TABLE public.shops TO authenticated;

@@ -19,8 +19,8 @@ export const AccountLayout: React.FC<{ children: React.ReactNode }> = ({ childre
     { to: '/account/wishlist', label: 'My Wishlist', icon: Heart, end: false },
     { to: '/account/orders', label: 'My Orders', icon: Package, end: false },
     {
-      to: profile?.role === 'vendor' ? '/vendor/onboarding' : '/vendor/application-status',
-      label: profile?.role === 'vendor' ? 'Vendor Onboarding' : 'Vendor Application',
+      to: profile?.role === 'vendor' ? '/vendor/dashboard' : '/vendor/application-status',
+      label: profile?.role === 'vendor' ? 'Vendor Dashboard' : 'Vendor Application',
       icon: Store,
       end: false,
     },

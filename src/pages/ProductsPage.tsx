@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { PRODUCTS } from '../data/products';
-import { VENDORS } from '../data/vendors';
+import { useCatalog } from '../hooks/useCatalog';
 import { ProductCard } from '../components/marketplace/ProductCard';
 import { ProductFiltersPanel } from '../components/marketplace/ProductFiltersPanel';
 import { EmptyState } from '../components/common/EmptyState';
@@ -11,6 +10,7 @@ import {
 } from '../utils/productFiltering';
 
 export const ProductsPage: React.FC = () => {
+  const { products, vendors, loading, error } = useCatalog();
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedVendor, setSelectedVendor] = useState('all');
   const [minPrice, setMinPrice] = useState('');
@@ -21,7 +21,7 @@ export const ProductsPage: React.FC = () => {
 
   const filtered = useMemo(
     () =>
-      filterAndSortProducts(PRODUCTS, VENDORS, {
+      filterAndSortProducts(products, vendors, {
         categorySlug: selectedCategory,
         vendorId: selectedVendor,
         minPrice: minPrice ? Number(minPrice) : null,
@@ -30,7 +30,7 @@ export const ProductsPage: React.FC = () => {
         stockStatus,
         sortBy,
       }),
-    [selectedCategory, selectedVendor, minPrice, maxPrice, minRating, stockStatus, sortBy]
+    [products, vendors, selectedCategory, selectedVendor, minPrice, maxPrice, minRating, stockStatus, sortBy]
   );
 
   const handleReset = () => {
@@ -49,13 +49,20 @@ export const ProductsPage: React.FC = () => {
         <div>
           <h1 className="section-title">All Marketplace Products</h1>
           <p className="section-subtitle">
-            Browse {PRODUCTS.length} unique products across {VENDORS.length} verified local vendor
+            Browse {products.length} unique products across {vendors.length} verified local vendor
             storefronts.
           </p>
         </div>
       </div>
 
+      {error && (
+        <p role="alert" style={{ color: 'var(--lm-red-600)', fontSize: '0.88rem', marginBottom: '1rem' }}>
+          Live catalog sync warning: {error} (showing cached sample catalog).
+        </p>
+      )}
+
       <ProductFiltersPanel
+        vendors={vendors}
         selectedCategory={selectedCategory}
         onCategoryChange={setSelectedCategory}
         selectedVendor={selectedVendor}
@@ -73,7 +80,9 @@ export const ProductsPage: React.FC = () => {
         onReset={handleReset}
       />
 
-      {filtered.length === 0 ? (
+      {loading ? (
+        <p style={{ color: 'var(--lm-slate-500)', paddingBlock: '2rem' }}>Loading approved catalog...</p>
+      ) : filtered.length === 0 ? (
         <EmptyState
           title="No products match your active filters"
           description="Try widening your price range, lowering the minimum rating, or resetting filters."
@@ -83,7 +92,7 @@ export const ProductsPage: React.FC = () => {
       ) : (
         <>
           <p style={{ fontSize: '0.88rem', color: 'var(--lm-slate-500)', marginBottom: '1rem' }}>
-            Showing <strong>{filtered.length}</strong> of {PRODUCTS.length} products
+            Showing <strong>{filtered.length}</strong> of {products.length} products
           </p>
           <div className="grid-cards">
             {filtered.map((product) => (

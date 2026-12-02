@@ -14,11 +14,8 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../context/CartContext';
 import { supabase, SUPABASE_CONFIG_ERROR } from '../../lib/supabase';
-import {
-  isRazorpayConfigured,
-  loadRazorpayScript,
-  RAZORPAY_KEY_ID,
-} from '../../lib/razorpay';
+import { createPhonePePayment, isPhonePeEnabled } from '../../services/phonepeService';
+import { initiatePaytmTransaction, isPaytmEnabled } from '../../services/paytmService';
 import { VENDORS } from '../../data/vendors';
 import { AddressFormValues, AddressType, CustomerAddress } from '../../types/auth';
 import { CouponRecord, PaymentMethod } from '../../types/orders';
@@ -60,7 +57,7 @@ export const CheckoutPage: React.FC = () => {
   const [appliedCoupon, setAppliedCoupon] = useState<CouponRecord | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
 
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('razorpay');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [idempotencyKey] = useState<string>(() => crypto.randomUUID());
@@ -270,89 +267,59 @@ export const CheckoutPage: React.FC = () => {
       return;
     }
 
-    // Razorpay Test Mode Flow (UPI, Cards, Net Banking, Wallets)
-    if (!isRazorpayConfigured) {
-      setErrorMsg(
-        'Razorpay is not configured yet. Add VITE_RAZORPAY_KEY_ID (Test Mode) in .env.local and deploy Edge Functions with RAZORPAY_KEY_SECRET.'
-      );
-      return;
-    }
-
-    setSubmitting(true);
-    const loaded = await loadRazorpayScript();
-    if (!loaded || !window.Razorpay) {
-      setSubmitting(false);
-      setErrorMsg('Failed to load Razorpay Checkout SDK. Please check your network.');
-      return;
-    }
-
-    const { data: rzpOrderData, error: createErr } = await supabase.functions.invoke(
-      'create-razorpay-order',
-      {
-        body: {
-          items: checkoutItems,
-          shipping_address: shippingSnapshot,
-          coupon_code: appliedCoupon?.code ?? null,
-          idempotency_key: idempotencyKey,
-        },
-      }
-    );
-
-    if (createErr || !rzpOrderData?.razorpay_order_id) {
-      setSubmitting(false);
-      setErrorMsg(
-        createErr?.message ??
-          'Unable to initialize Razorpay order. Verify Edge Functions and Razorpay secrets.'
-      );
-      return;
-    }
-
-    const rzp = new window.Razorpay({
-      key: rzpOrderData.key_id ?? RAZORPAY_KEY_ID,
-      amount: rzpOrderData.amount_paise,
-      currency: 'INR',
-      name: 'LOCAL MARKET',
-      description: `Multi-Vendor Order (${vendorGroups.length} shop${vendorGroups.length > 1 ? 's' : ''})`,
-      order_id: rzpOrderData.razorpay_order_id,
-      prefill: {
-        name: profile?.full_name ?? selectedAddr.full_name,
-        email: profile?.email ?? user.email ?? '',
-        contact: selectedAddr.phone,
-      },
-      theme: { color: '#1d4ed8' },
-      handler: async (response) => {
-        const { data: verifyData, error: verifyErr } = await supabase!.functions.invoke(
-          'verify-razorpay-payment',
-          {
-            body: {
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            },
-          }
+    // PhonePe Payment Gateway Flow
+    if (paymentMethod === 'phonepe') {
+      if (!isPhonePeEnabled) {
+        setErrorMsg(
+          'PhonePe is not enabled yet. Set VITE_PHONEPE_ENABLED=true and configure PhonePe merchant secrets in Supabase Edge Functions.'
         );
+        return;
+      }
+      setSubmitting(true);
+      const { data: ppData, error: ppErr } = await createPhonePePayment({
+        purpose: 'order_checkout',
+        items: checkoutItems,
+        shipping_address: shippingSnapshot,
+        coupon_code: appliedCoupon?.code ?? null,
+        idempotency_key: idempotencyKey,
+        redirect_url: `${window.location.origin}/payment/status?gateway=phonepe`,
+      });
+      setSubmitting(false);
 
-        setSubmitting(false);
-        if (verifyErr || !verifyData?.verified) {
-          setErrorMsg(
-            verifyErr?.message ??
-              'Payment signature verification failed. Please check your order status or contact support.'
-          );
-          return;
-        }
+      if (ppErr || !ppData?.redirect_url) {
+        setErrorMsg(ppErr ?? 'Unable to start PhonePe payment.');
+        return;
+      }
+      window.location.href = ppData.redirect_url;
+      return;
+    }
 
-        await clearCart();
-        navigate(`/checkout/success/${verifyData.checkout_group_id}`, { replace: true });
-      },
-      modal: {
-        ondismiss: () => {
-          setSubmitting(false);
-          setErrorMsg('Razorpay checkout was dismissed before payment completion.');
-        },
-      },
-    });
+    // Paytm Payment Gateway Flow
+    if (paymentMethod === 'paytm') {
+      if (!isPaytmEnabled) {
+        setErrorMsg(
+          'Paytm is not enabled yet. Set VITE_PAYTM_ENABLED=true and configure Paytm merchant secrets in Supabase Edge Functions.'
+        );
+        return;
+      }
+      setSubmitting(true);
+      const { data: ptmData, error: ptmErr } = await initiatePaytmTransaction({
+        purpose: 'order_checkout',
+        items: checkoutItems,
+        shipping_address: shippingSnapshot,
+        coupon_code: appliedCoupon?.code ?? null,
+        idempotency_key: idempotencyKey,
+      });
+      setSubmitting(false);
 
-    rzp.open();
+      if (ptmErr || !ptmData) {
+        setErrorMsg(ptmErr ?? 'Unable to start Paytm payment.');
+        return;
+      }
+      navigate(`/payment/status?gateway=paytm&txnId=${encodeURIComponent(ptmData.order_id)}`, {
+        replace: true,
+      });
+    }
   };
 
   if (items.length === 0) {
@@ -557,11 +524,11 @@ export const CheckoutPage: React.FC = () => {
             <h2 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.9rem' }}>
               3. Payment Method
             </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.9rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.9rem' }}>
               <label
                 style={{
-                  border: paymentMethod === 'razorpay' ? '2px solid var(--lm-blue-700)' : '1px solid var(--lm-slate-200)',
-                  backgroundColor: paymentMethod === 'razorpay' ? 'var(--lm-blue-50)' : 'var(--lm-white)',
+                  border: paymentMethod === 'phonepe' ? '2px solid var(--lm-blue-700)' : '1px solid var(--lm-slate-200)',
+                  backgroundColor: paymentMethod === 'phonepe' ? 'var(--lm-blue-50)' : 'var(--lm-white)',
                   borderRadius: 'var(--radius-lg)',
                   padding: '1rem',
                   cursor: 'pointer',
@@ -573,17 +540,47 @@ export const CheckoutPage: React.FC = () => {
                 <input
                   type="radio"
                   name="payment-method"
-                  checked={paymentMethod === 'razorpay'}
-                  onChange={() => setPaymentMethod('razorpay')}
+                  checked={paymentMethod === 'phonepe'}
+                  onChange={() => setPaymentMethod('phonepe')}
                   style={{ marginTop: 4 }}
                 />
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}>
-                    <CreditCard size={17} color="var(--lm-blue-700)" />
-                    <span>Razorpay Online (Test Mode)</span>
+                    <CreditCard size={17} color="#5f259f" />
+                    <span>PhonePe</span>
                   </div>
                   <p style={{ fontSize: '0.8rem', color: 'var(--lm-slate-600)', marginTop: '0.25rem' }}>
-                    UPI, Debit/Credit Cards, Net Banking, and Supported Wallets. Verified server-side.
+                    Pay via PhonePe UPI, Cards, or Net Banking (Sandbox/Live).
+                  </p>
+                </div>
+              </label>
+
+              <label
+                style={{
+                  border: paymentMethod === 'paytm' ? '2px solid var(--lm-blue-700)' : '1px solid var(--lm-slate-200)',
+                  backgroundColor: paymentMethod === 'paytm' ? 'var(--lm-blue-50)' : 'var(--lm-white)',
+                  borderRadius: 'var(--radius-lg)',
+                  padding: '1rem',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  gap: '0.65rem',
+                  alignItems: 'flex-start',
+                }}
+              >
+                <input
+                  type="radio"
+                  name="payment-method"
+                  checked={paymentMethod === 'paytm'}
+                  onChange={() => setPaymentMethod('paytm')}
+                  style={{ marginTop: 4 }}
+                />
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}>
+                    <CreditCard size={17} color="#00baf2" />
+                    <span>Paytm</span>
+                  </div>
+                  <p style={{ fontSize: '0.8rem', color: 'var(--lm-slate-600)', marginTop: '0.25rem' }}>
+                    Pay via Paytm Wallet, UPI, Cards, or Net Banking.
                   </p>
                 </div>
               </label>
@@ -613,7 +610,7 @@ export const CheckoutPage: React.FC = () => {
                     <span>Cash on Delivery (COD)</span>
                   </div>
                   <p style={{ fontSize: '0.8rem', color: 'var(--lm-slate-600)', marginTop: '0.25rem' }}>
-                    Pay in cash or UPI upon delivery to the vendor or delivery partner.
+                    Pay in cash upon delivery to the vendor or delivery partner.
                   </p>
                 </div>
               </label>
@@ -769,7 +766,9 @@ export const CheckoutPage: React.FC = () => {
                   ? 'Processing...'
                   : paymentMethod === 'cod'
                     ? `Place COD Order (${formatInr(grandTotalInr)})`
-                    : `Pay ${formatInr(grandTotalInr)} via Razorpay`}
+                    : paymentMethod === 'phonepe'
+                      ? `Pay ${formatInr(grandTotalInr)} via PhonePe`
+                      : `Pay ${formatInr(grandTotalInr)} via Paytm`}
             </span>
           </button>
 

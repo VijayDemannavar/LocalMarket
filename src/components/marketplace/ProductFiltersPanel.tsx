@@ -2,9 +2,11 @@ import React from 'react';
 import { RotateCcw } from 'lucide-react';
 import { CATEGORIES } from '../../data/categories';
 import { VENDORS } from '../../data/vendors';
+import { VendorShop } from '../../types/marketplace';
 import { ProductSortOption, StockFilterOption } from '../../utils/productFiltering';
 
 interface ProductFiltersPanelProps {
+  vendors?: VendorShop[];
   selectedCategory: string;
   onCategoryChange: (value: string) => void;
   selectedVendor: string;
@@ -42,6 +44,7 @@ const labelStyle: React.CSSProperties = {
 };
 
 export const ProductFiltersPanel: React.FC<ProductFiltersPanelProps> = ({
+  vendors = VENDORS,
   selectedCategory,
   onCategoryChange,
   selectedVendor,
@@ -99,8 +102,8 @@ export const ProductFiltersPanel: React.FC<ProductFiltersPanelProps> = ({
             onChange={(e) => onVendorChange(e.target.value)}
             style={inputStyle}
           >
-            <option value="all">All 26 Shops</option>
-            {VENDORS.map((v) => (
+            <option value="all">All {vendors.length} Shops</option>
+            {vendors.map((v) => (
               <option key={v.id} value={v.id}>{v.name}</option>
             ))}
           </select>
