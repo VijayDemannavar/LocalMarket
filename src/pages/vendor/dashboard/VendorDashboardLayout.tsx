@@ -10,6 +10,7 @@ import {
   Bell,
   Star,
   Settings,
+  LifeBuoy,
   Menu,
   X,
 } from 'lucide-react';
@@ -52,6 +53,7 @@ export const VendorDashboardLayout: React.FC<{ children: React.ReactNode }> = ({
     { to: '/vendor/subscription', label: 'Subscription', icon: Sparkles, end: false },
     { to: '/vendor/notifications', label: 'Notifications', icon: Bell, end: false },
     { to: '/vendor/reviews', label: 'Reviews & Ratings', icon: Star, end: false },
+    { to: '/vendor/support', label: 'Customer Support', icon: LifeBuoy, end: false },
     { to: '/vendor/settings', label: 'Account Settings', icon: Settings, end: false },
   ];
 

@@ -23,6 +23,8 @@ import { AccountProfilePage } from './pages/account/AccountProfilePage';
 import { AccountAddressesPage } from './pages/account/AccountAddressesPage';
 import { AccountWishlistPage } from './pages/account/AccountWishlistPage';
 import { AccountOrdersPage } from './pages/account/AccountOrdersPage';
+import { AccountNotificationsPage } from './pages/account/AccountNotificationsPage';
+import { CustomerSupportPage } from './pages/account/CustomerSupportPage';
 import { OrderDetailPage } from './pages/account/OrderDetailPage';
 import { OrderConfirmationPage } from './pages/account/OrderConfirmationPage';
 import { CartPage } from './pages/checkout/CartPage';
@@ -39,6 +41,7 @@ import { VendorOrdersPage } from './pages/vendor/dashboard/VendorOrdersPage';
 import { VendorAnalyticsPage } from './pages/vendor/dashboard/VendorAnalyticsPage';
 import { VendorNotificationsPage } from './pages/vendor/dashboard/VendorNotificationsPage';
 import { VendorReviewsPage } from './pages/vendor/dashboard/VendorReviewsPage';
+import { VendorSupportPage } from './pages/vendor/dashboard/VendorSupportPage';
 import { VendorSettingsPage } from './pages/vendor/dashboard/VendorSettingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
@@ -163,6 +166,22 @@ export const App: React.FC = () => {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/account/notifications"
+                element={
+                  <ProtectedRoute>
+                    <AccountNotificationsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/account/support"
+                element={
+                  <ProtectedRoute>
+                    <CustomerSupportPage />
+                  </ProtectedRoute>
+                }
+              />
 
               {/* Stage 6: Vendor Application & Approved Vendor Onboarding/Subscription */}
               <Route
@@ -252,6 +271,14 @@ export const App: React.FC = () => {
                 element={
                   <ApprovedVendorRoute>
                     <VendorReviewsPage />
+                  </ApprovedVendorRoute>
+                }
+              />
+              <Route
+                path="/vendor/support"
+                element={
+                  <ApprovedVendorRoute>
+                    <VendorSupportPage />
                   </ApprovedVendorRoute>
                 }
               />

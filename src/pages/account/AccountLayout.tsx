@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { User, MapPin, Heart, Package, LayoutDashboard, LogOut, Store } from 'lucide-react';
+import { User, MapPin, Heart, Package, LayoutDashboard, LogOut, Store, Bell, LifeBuoy } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const AccountLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -18,6 +18,8 @@ export const AccountLayout: React.FC<{ children: React.ReactNode }> = ({ childre
     { to: '/account/addresses', label: 'My Addresses', icon: MapPin, end: false },
     { to: '/account/wishlist', label: 'My Wishlist', icon: Heart, end: false },
     { to: '/account/orders', label: 'My Orders', icon: Package, end: false },
+    { to: '/account/notifications', label: 'Notifications', icon: Bell, end: false },
+    { to: '/account/support', label: 'Customer Support', icon: LifeBuoy, end: false },
     {
       to: profile?.role === 'vendor' ? '/vendor/dashboard' : '/vendor/application-status',
       label: profile?.role === 'vendor' ? 'Vendor Dashboard' : 'Vendor Application',

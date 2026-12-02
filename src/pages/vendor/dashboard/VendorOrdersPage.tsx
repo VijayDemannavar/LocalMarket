@@ -6,7 +6,17 @@ import { OrderRecord } from '../../../types/orders';
 import { formatInr } from '../../../utils/formatters';
 import { VendorDashboardLayout } from './VendorDashboardLayout';
 
-const NEXT_STATUS_OPTIONS = ['confirmed', 'packed', 'shipped', 'out_for_delivery', 'delivered'];
+const NEXT_STATUS_OPTIONS = [
+  'confirmed',
+  'processing',
+  'packed',
+  'ready_for_dispatch',
+  'shipped',
+  'out_for_delivery',
+  'delivered',
+  'delivery_failed',
+  'returned',
+];
 
 export const VendorOrdersPage: React.FC = () => {
   const { user } = useAuth();

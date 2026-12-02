@@ -12,16 +12,28 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { OrderItemRecord, OrderRecord } from '../../types/orders';
+import { DeliveryHistoryRecord, DeliveryRecord } from '../../types/support';
 import { formatInr } from '../../utils/formatters';
 import { AccountLayout } from './AccountLayout';
 import { EmptyState } from '../../components/common/EmptyState';
 
-const TIMELINE_STEPS = ['pending', 'confirmed', 'packed', 'shipped', 'out_for_delivery', 'delivered'];
+const TIMELINE_STEPS = [
+  'pending',
+  'confirmed',
+  'processing',
+  'packed',
+  'ready_for_dispatch',
+  'shipped',
+  'out_for_delivery',
+  'delivered',
+];
 
 export const OrderDetailPage: React.FC = () => {
   const { orderId } = useParams<{ orderId: string }>();
   const { user } = useAuth();
   const [order, setOrder] = useState<OrderRecord | null>(null);
+  const [delivery, setDelivery] = useState<DeliveryRecord | null>(null);
+  const [deliveryHistory, setDeliveryHistory] = useState<DeliveryHistoryRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -53,15 +65,22 @@ export const OrderDetailPage: React.FC = () => {
       return;
     }
 
-    const { data: itemRows } = await supabase
-      .from('order_items')
-      .select('*')
-      .eq('order_id', orderRow.id);
+    const [itemRes, delivRes, histRes] = await Promise.all([
+      supabase.from('order_items').select('*').eq('order_id', orderRow.id),
+      supabase.from('deliveries').select('*').eq('order_id', orderRow.id).maybeSingle(),
+      supabase
+        .from('delivery_history')
+        .select('*')
+        .eq('order_id', orderRow.id)
+        .order('created_at', { ascending: true }),
+    ]);
 
     setOrder({
       ...(orderRow as OrderRecord),
-      order_items: (itemRows ?? []) as OrderItemRecord[],
+      order_items: (itemRes.data ?? []) as OrderItemRecord[],
     });
+    setDelivery((delivRes.data as DeliveryRecord) ?? null);
+    setDeliveryHistory((histRes.data ?? []) as DeliveryHistoryRecord[]);
     setLoading(false);
   }, [orderId, user?.id]);
 
@@ -231,6 +250,37 @@ export const OrderDetailPage: React.FC = () => {
             Checkout Ref: <code>{order.checkout_group_id.slice(0, 8).toUpperCase()}</code>
           </div>
         </div>
+
+        {/* Delivery Tracking & History */}
+        {(delivery || deliveryHistory.length > 0) && (
+          <div style={{ marginBottom: '1.5rem', padding: '1rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--lm-slate-200)', backgroundColor: 'var(--lm-white)' }}>
+            <h2 style={{ fontSize: '0.98rem', fontWeight: 700, marginBottom: '0.5rem' }}>
+              Delivery Tracking
+            </h2>
+            {delivery && (
+              <p style={{ fontSize: '0.86rem', color: 'var(--lm-slate-600)', marginBottom: '0.75rem' }}>
+                Mode: <strong>{delivery.delivery_mode === 'self_delivery' ? 'Vendor Self-Delivery' : 'Delivery Partner'}</strong>
+                {delivery.partner_name ? ` • Partner: ${delivery.partner_name}` : ''}
+                {delivery.tracking_number ? ` • Tracking #: ${delivery.tracking_number}` : ''}
+              </p>
+            )}
+            {deliveryHistory.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.84rem' }}>
+                {deliveryHistory.map((h) => (
+                  <div key={h.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', borderBottom: '1px solid var(--lm-slate-100)', paddingBottom: '0.35rem' }}>
+                    <span>
+                      <strong style={{ textTransform: 'capitalize' }}>{h.status.replace(/_/g, ' ')}</strong>
+                      {h.notes ? ` — ${h.notes}` : ''}
+                    </span>
+                    <span style={{ color: 'var(--lm-slate-400)', whiteSpace: 'nowrap' }}>
+                      {new Date(h.created_at).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Line Items */}
         <div style={{ border: '1px solid var(--lm-slate-200)', borderRadius: 'var(--radius-lg)', overflow: 'hidden', marginBottom: '1.5rem' }}>
