@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
     // Ensure the payment belongs to the authenticated customer
     const { data: paymentRow, error: payLookupErr } = await adminClient
       .from('payments')
-      .select('id, user_id, checkout_group_id, status')
+      .select('id, user_id, purpose, checkout_group_id, subscription_id, status')
       .eq('razorpay_order_id', razorpay_order_id)
       .maybeSingle();
 
@@ -53,7 +53,12 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'Invalid payment signature.' }, 400);
     }
 
-    const { error: finErr } = await adminClient.rpc('finalize_razorpay_payment', {
+    const rpcName =
+      paymentRow.purpose === 'vendor_subscription'
+        ? 'finalize_subscription_payment'
+        : 'finalize_razorpay_payment';
+
+    const { error: finErr } = await adminClient.rpc(rpcName, {
       p_razorpay_order_id: razorpay_order_id,
       p_razorpay_payment_id: razorpay_payment_id,
       p_razorpay_signature: razorpay_signature,
@@ -66,7 +71,9 @@ Deno.serve(async (req) => {
 
     return jsonResponse({
       verified: true,
+      purpose: paymentRow.purpose,
       checkout_group_id: paymentRow.checkout_group_id,
+      subscription_id: paymentRow.subscription_id,
     });
   } catch (err) {
     return jsonResponse({ error: err instanceof Error ? err.message : 'Unexpected error' }, 500);

@@ -49,7 +49,18 @@ Deno.serve(async (req) => {
     }
 
     if (eventType === 'payment.captured' && rzpOrderId && rzpPaymentId) {
-      await adminClient.rpc('finalize_razorpay_payment', {
+      const { data: paymentRow } = await adminClient
+        .from('payments')
+        .select('purpose')
+        .eq('razorpay_order_id', rzpOrderId)
+        .maybeSingle();
+
+      const rpcName =
+        paymentRow?.purpose === 'vendor_subscription'
+          ? 'finalize_subscription_payment'
+          : 'finalize_razorpay_payment';
+
+      await adminClient.rpc(rpcName, {
         p_razorpay_order_id: rzpOrderId,
         p_razorpay_payment_id: rzpPaymentId,
         p_razorpay_signature: signature,

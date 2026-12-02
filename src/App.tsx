@@ -5,6 +5,7 @@ import { CartProvider } from './context/CartContext';
 import { Layout } from './components/layout/Layout';
 import { ProtectedRoute } from './components/guards/ProtectedRoute';
 import { GuestOnlyRoute } from './components/guards/GuestOnlyRoute';
+import { ApprovedVendorRoute } from './components/guards/ApprovedVendorRoute';
 import { HomePage } from './pages/HomePage';
 import { VendorsDirectoryPage } from './pages/VendorsDirectoryPage';
 import { ShopStorefrontPage } from './pages/ShopStorefrontPage';
@@ -26,6 +27,11 @@ import { OrderDetailPage } from './pages/account/OrderDetailPage';
 import { OrderConfirmationPage } from './pages/account/OrderConfirmationPage';
 import { CartPage } from './pages/checkout/CartPage';
 import { CheckoutPage } from './pages/checkout/CheckoutPage';
+import { VendorApplyPage } from './pages/vendor/VendorApplyPage';
+import { VendorApplicationStatusPage } from './pages/vendor/VendorApplicationStatusPage';
+import { ShopOnboardingPage } from './pages/vendor/ShopOnboardingPage';
+import { SubscriptionSelectPage } from './pages/vendor/SubscriptionSelectPage';
+import { SubscriptionStatusPage } from './pages/vendor/SubscriptionStatusPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 const ScrollToTop: React.FC = () => {
@@ -139,6 +145,48 @@ export const App: React.FC = () => {
                   <ProtectedRoute>
                     <OrderDetailPage />
                   </ProtectedRoute>
+                }
+              />
+
+              {/* Stage 6: Vendor Application & Approved Vendor Onboarding/Subscription */}
+              <Route
+                path="/vendor/apply"
+                element={
+                  <ProtectedRoute>
+                    <VendorApplyPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/vendor/application-status"
+                element={
+                  <ProtectedRoute>
+                    <VendorApplicationStatusPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/vendor/onboarding"
+                element={
+                  <ApprovedVendorRoute>
+                    <ShopOnboardingPage />
+                  </ApprovedVendorRoute>
+                }
+              />
+              <Route
+                path="/vendor/subscription/select"
+                element={
+                  <ApprovedVendorRoute>
+                    <SubscriptionSelectPage />
+                  </ApprovedVendorRoute>
+                }
+              />
+              <Route
+                path="/vendor/subscription"
+                element={
+                  <ApprovedVendorRoute>
+                    <SubscriptionStatusPage />
+                  </ApprovedVendorRoute>
                 }
               />
 

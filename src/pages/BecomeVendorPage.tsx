@@ -9,11 +9,8 @@ import {
   Truck,
   Info,
 } from 'lucide-react';
-import { useCart } from '../context/CartContext';
 
 export const BecomeVendorPage: React.FC = () => {
-  const { showToast } = useCart();
-
   return (
     <div>
       <section className="hero-section">
@@ -103,22 +100,15 @@ export const BecomeVendorPage: React.FC = () => {
             >
               <Info size={16} style={{ flexShrink: 0, marginTop: 2 }} />
               <span>
-                Stage 2 Frontend Preview: Live vendor registration and ₹999 Razorpay subscription
-                checkout will be enabled in the backend integration stage.
+                Vendor applications are free and require no upfront payment. This ₹999/year plan is
+                optional and available only after administrator approval.
               </span>
             </div>
 
-            <button
-              type="button"
-              className="btn btn-primary btn-lg"
-              style={{ width: '100%' }}
-              onClick={() =>
-                showToast('Vendor registration & ₹999 Razorpay flow will be enabled in Stage 5.')
-              }
-            >
+            <Link to="/vendor/apply" className="btn btn-primary btn-lg" style={{ width: '100%' }}>
               <Store size={18} />
-              <span>Apply as Vendor (Coming Soon)</span>
-            </button>
+              <span>Apply as a Vendor (Free)</span>
+            </Link>
           </div>
 
           {/* Onboarding Steps */}
